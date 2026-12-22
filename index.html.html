@@ -1,0 +1,163 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cây thông lời chúc</title>
+<style>
+body{margin:0;background:#0d2137;color:#fff;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:16px}
+main{max-width:420px;margin:auto}
+#tree{position:relative;height:380px;margin:8px 0}
+.t{position:absolute;left:50%;transform:translateX(-50%);border:solid transparent;border-width:0 110px 130px;border-bottom-color:#1f7a45}
+.orn{position:absolute;transform:translate(-50%,-50%);font-size:30px;background:none;border:0;cursor:pointer}
+input,textarea,button.b{box-sizing:border-box;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:0;font:inherit}
+button.b{background:#f2c14e;color:#222;font-weight:700;cursor:pointer}
+#read{background:#fff8e2;color:#222;border-radius:12px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+canvas{background:#fff;border-radius:8px;max-width:240px;width:100%}
+a{color:#f2c14e}
+</style><link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+body{font:21px/1.3 "VT323",monospace;background:#0b1630;min-height:100vh}
+main{position:relative;z-index:1}
+h2{font-size:36px;margin:8px 0;color:#ffe08a;text-shadow:3px 3px 0 #7a1f2b}
+#tree{height:auto;aspect-ratio:105/95}
+#scene{width:100%;height:100%;image-rendering:pixelated;background:none;max-width:none;border-radius:0}
+.orn{width:28px;height:20px;padding:0;font-size:0!important;border:2px solid #4a2c14;background:linear-gradient(32deg,transparent 46%,#4a2c14 47% 53%,transparent 54%) left/50% 100% no-repeat,linear-gradient(-32deg,transparent 46%,#4a2c14 47% 53%,transparent 54%) right/50% 100% no-repeat,#fff3d0;animation:sw 2.4s steps(4) infinite alternate}
+.orn:nth-child(even){animation-delay:-1.2s}
+@keyframes sw{from{transform:translate(-50%,-50%) rotate(-7deg)}to{transform:translate(-50%,-50%) rotate(7deg)}}
+input,textarea,button.b,#read{border-radius:0;box-shadow:0 0 0 4px #4a2c14;margin:9px 0;font:inherit}
+input,textarea{background:#fffaf0;color:#2b1a0c}
+button.b:active{transform:translateY(3px)}
+canvas#qr{image-rendering:pixelated}
+#snow{position:fixed;inset:0;width:100%;height:100%;max-width:none;background:none;border-radius:0;pointer-events:none;z-index:2}
+#snd{position:fixed;right:10px;top:10px;z-index:3;font:inherit;background:#f2c14e;border:3px solid #4a2c14;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.orn{animation:none}}
+</style></head><body><canvas id="snow"></canvas><button id="snd" type="button">♪ Bật nhạc</button><main>
+<h2>🎄 Cây thông lời chúc</h2>
+<div id="tree"><canvas id="scene" width="210" height="190"></canvas><div id="orns"></div></div>
+<p id="status">Đang tải…</p>
+<div id="read" hidden></div>
+<div id="form" hidden>
+ <input id="name" maxlength="30" placeholder="Tên của bạn">
+ <textarea id="msg" maxlength="500" rows="5" placeholder="Lời chúc của bạn (chỉ bạn và chủ cây đọc được, gửi rồi không sửa được)"></textarea>
+ <button class="b" id="send">Treo thiệp lên cây</button>
+</div>
+<div id="owner" hidden><h3>Mã QR để gửi mọi người</h3><canvas id="qr"></canvas><br><a id="dl" download="qr-cay-thong.png">Tải ảnh QR</a></div>
+<p><a href="#" id="login">Tôi là chủ cây</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+const sc=document.getElementById("scene").getContext("2d");
+const R=(x,y,w,h,c)=>{sc.fillStyle=c;sc.fillRect(x,y,w,h)};
+const D=(x,y,r,c)=>{for(let j=-r;j<=r;j++){const w=Math.floor(Math.sqrt(r*r-j*j+r*.8));R(x-w,y+j,w*2+1,1,c)}};
+function tree(t){
+  const f=Math.floor(t/450);
+  sc.clearRect(0,0,210,190);
+  for(let i=0;i<45;i++){const x=(i*67)%210,y=(i*37)%110,on=(i+f)%7;R(x,y,1,1,on?"#9fb6e8":"#fff");if(!on){R(x-1,y,3,1,"#fff");R(x,y-1,1,3,"#fff")}}
+  D(178,24,15,"#1d2c52");D(178,24,12,"#ffeeb0");D(173,20,3,"#ecd488");D(183,29,2,"#ecd488");D(182,18,1,"#ecd488");
+  for(let x=0;x<210;x++){const a=Math.round(158+Math.sin(x/23)*7),c=Math.round(172+Math.sin(x/31+2)*4);R(x,a,1,190-a,"#8fa9d6");R(x,c,1,190-c,"#dce9fb");R(x,c,1,2,"#fff")}
+  D(105,178,46,"#c3d6f2");R(40,179,130,11,"#dce9fb");
+  R(95,158,21,20,"#6b4226");R(95,158,6,20,"#8a5a34");R(110,158,6,20,"#4a2c14");
+  const tier=(top,bot,hw)=>{
+    for(let y=top;y<=bot;y++){
+      const p=(y-top)/(bot-top),w=Math.round(3+p*hw);
+      R(105-w,y,w*2+1,1,"#1b6b40");R(105-w,y,Math.round(w*.7),1,"#279655");R(105+Math.round(w*.45),y,Math.round(w*.55)+1,1,"#10482d");
+      for(let x=-w+2;x<w-1;x+=3)if((x*7+y*13)%11===0)R(105+x,y,2,1,x<0?"#45b96c":"#1f7a48");
+    }
+    const w=3+hw;
+    for(let x=-w;x<=w;x+=8){const d=2+Math.abs(x*3)%3;R(105+x,bot+1,5,d,"#10482d");R(105+x,bot-1,6,2,"#eef6ff");R(105+x+1,bot+1,2,1,"#bcd3f5")}
+  };
+  tier(116,166,80);tier(82,130,66);tier(50,96,52);tier(18,62,36);
+  [[52,28],[86,46],[120,62],[153,74]].forEach(([y,w],k)=>{for(let x=-w;x<=w;x+=2){const yy=Math.round(y-9*(x/w)**2+(x/w)*4);R(105+x,yy,2,1,"#f2c14e");if((x+w)%12<2){const on=(f+k+x)%3;D(105+x,yy+2,1,on?"#fff6b0":"#b9821f")}}});
+  [[105,38],[90,58],[121,54],[76,86],[107,77],[134,90],[64,115],[93,108],[122,114],[148,122],[50,150],[82,143],[112,151],[139,144],[163,153]].forEach(([x,y],i)=>{
+    const c=[["#e23b52","#8f1830"],["#ffc531","#b07c10"],["#3fa9f5","#1d5f9e"],["#c56cf0","#7a359e"]][i%4];
+    R(x-1,y-6,3,2,"#f3e6c4");D(x,y,4,c[1]);D(x-1,y-1,3,c[0]);R(x-2,y-2,2,2,"#fff")});
+  sc.globalAlpha=.18+(f%2)*.1;D(105,13,15,"#ffe066");sc.globalAlpha=1;
+  for(let j=-11;j<=11;j++){const w=Math.max(0,Math.round(11-Math.abs(j)*2.6));R(105-w,13+j,w*2+1,1,"#ffd23f");R(105+j,13-w,1,w*2+1,"#ffd23f")}
+  D(105,13,5,"#ffd23f");D(104,12,2,"#fff8c8");
+  [[34,166,20,"#d62f45"],[55,173,14,"#2f7bd6"],[138,170,17,"#8a4fd0"],[157,176,11,"#1f9d63"]].forEach(([x,y,z,c])=>{
+    R(x-1,y-1,z+2,z+2,"#2b1a0c");R(x,y,z,z,c);R(x+z-4,y,4,z,"#0003");R(x-2,y-2,z+4,5,c);R(x-2,y+2,z+4,1,"#0004");
+    const m=x+(z>>1)-1;R(m,y-2,3,z+2,"#ffd23f");D(m-2,y-4,2,"#ffd23f");D(m+4,y-4,2,"#ffd23f")});
+  D(188,172,11,"#f4f8ff");D(188,155,8,"#f4f8ff");R(180,146,17,3,"#222");R(183,136,11,10,"#222");R(183,143,11,2,"#d62f45");
+  R(184,153,2,2,"#222");R(191,153,2,2,"#222");R(188,156,6,2,"#f28c28");R(180,162,17,3,"#d62f45");R(181,165,4,8,"#d62f45");D(188,170,1,"#222");D(188,176,1,"#222");
+}
+const sn=document.getElementById("snow"),g=sn.getContext("2d");
+const fl=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),s:2+Math.floor(Math.random()*3)}));
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let last=0;
+function loop(t){
+  const dt=Math.min(50,t-last);last=t;
+  if(sn.width!==innerWidth||sn.height!==innerHeight){sn.width=innerWidth;sn.height=innerHeight}
+  g.clearRect(0,0,sn.width,sn.height);g.fillStyle="#fff";
+  for(const f of fl){f.y=(f.y+dt*f.s*.000018)%1;g.fillRect(Math.round(f.x*sn.width+Math.sin(t/900+f.x*20)*8),Math.round(f.y*sn.height),f.s,f.s)}
+  tree(t);if(!still)requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+// Jingle Bells (giai điệu công cộng), tạo tiếng bằng WebAudio
+const N={C:523,D:587,E:659,F:698,G:784},song="E E E- E E E- E G C D E--- F F F F F E E E E D D E D- G- E E E- E E E- E G C D E--- F F F F F E E E G G F D C--- ".match(/[A-G]-*| /g).filter(x=>x!==" ");
+let ac,timer,i=0;
+function note(){
+  const n=song[i++%song.length],len=n.length*.24,o=ac.createOscillator(),v=ac.createGain();
+  o.type="square";o.frequency.value=N[n[0]];
+  v.gain.setValueAtTime(.05,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);
+  o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+len);
+  timer=setTimeout(note,len*1000+40);
+}
+document.getElementById("snd").onclick=e=>{
+  if(timer){clearTimeout(timer);timer=0;e.target.textContent="♪ Bật nhạc";return}
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();note();e.target.textContent="■ Tắt nhạc";
+};
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInAnonymously,signInWithPopup,GoogleAuthProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,collection,onSnapshot,writeBatch,query,where,orderBy,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ====== SỬA 2 CHỖ NÀY ======
+const firebaseConfig = {apiKey:"AIzaSyBbPw5bAfXJNtnsbtCDVAUYLZ85gCZmGfc", authDomain:"noel-155c5.firebaseapp.com", projectId:"noel-155c5", appId:"1:836613212875:web:6c86a24f5ed95c0c08694e"};
+const OWNER_EMAIL = "nguyenthivananh201107@gmail.com";
+// ===========================
+
+const $=id=>document.getElementById(id);
+const say=t=>$("status").textContent=t;
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+let stops=[], all=[], mine=new Map();
+function show(c){$("read").hidden=false;$("read").textContent="💌 "+c.name+"\n\n"+c.msg;$("read").scrollIntoView({behavior:"smooth",block:"nearest"});}
+function draw(){
+  $("orns").replaceChildren(...all.map((id,i)=>{
+    const b=document.createElement("button"),y=14+((i*0.618+0.3)%1)*68,half=3+y*0.36,x=50+(((i*0.414+0.5)%1)*2-1)*half;
+    b.className="orn";b.textContent="💌";b.style.left=x+"%";b.style.top=y+"%";
+    if(all.length>30)b.style.fontSize="20px";
+    const c=mine.get(id);
+    if(c)b.style.filter="drop-shadow(0 0 6px gold)";
+    b.onclick=()=>c?show(c):say("🔒 Chỉ chủ cây mới mở được thiệp này.");
+    return b;}));
+}
+function makeQR(){
+  const q=qrcode(0,"H");q.addData(location.href.split(/[?#]/)[0]);q.make();
+  const n=q.getModuleCount(),s=16,c=$("qr"),g=c.getContext("2d");
+  c.width=c.height=(n+8)*s;g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.fillStyle="#0f3b22";
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))g.fillRect((k+4)*s,(r+4)*s,s,s);
+  $("dl").href=c.toDataURL();
+}
+onAuthStateChanged(auth,u=>{
+  if(!u){signInAnonymously(auth).catch(e=>say("Chưa kết nối được: "+e.code));return;}
+  stops.forEach(f=>f());all=[];mine=new Map();draw();$("read").hidden=true;
+  const isOwner=u.email===OWNER_EMAIL, err=e=>say("Lỗi: "+e.code), cards=collection(db,"cards");
+  $("owner").hidden=!isOwner;$("form").hidden=isOwner;$("login").hidden=isOwner;
+  if(isOwner)makeQR();
+  stops=[
+    onSnapshot(query(collection(db,"tree"),orderBy("ts")),s=>{all=s.docs.map(d=>d.id);draw();say("Trên cây đang có "+s.size+" tấm thiệp.");},err),
+    onSnapshot(isOwner?cards:query(cards,where("uid","==",u.uid)),s=>{mine=new Map(s.docs.map(d=>[d.id,d.data()]));draw();},err)
+  ];
+});
+$("send").onclick=async()=>{
+  const name=$("name").value.trim(),msg=$("msg").value.trim(),u=auth.currentUser;
+  if(!name||!msg||!u)return say("Bạn nhập đủ tên và lời chúc nhé.");
+  $("send").disabled=true;
+  try{
+    const ref=doc(collection(db,"cards")),batch=writeBatch(db);
+    batch.set(ref,{uid:u.uid,name,msg,ts:serverTimestamp()});
+    batch.set(doc(db,"tree",ref.id),{ts:serverTimestamp()});
+    await batch.commit();$("msg").value="";say("Đã treo thiệp lên cây! 🎉");
+  }catch(e){say("Chưa gửi được: "+e.code);}
+  $("send").disabled=false;
+};
+$("login").onclick=e=>{e.preventDefault();signInWithPopup(auth,new GoogleAuthProvider()).catch(x=>say("Đăng nhập lỗi: "+x.code));};
+</script></body></html>
